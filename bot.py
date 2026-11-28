@@ -13,7 +13,7 @@ ADMIN_ID = 8835911870
 SUPPORT_LINK = "https://t.me/click2click1" 
 
 # AI CONFIG 
-AI_API_KEY = "AQ.Ab8RN6IpMgCnXX-MsBtDWR7GBJZZ5EwJN3sIACwrTkb-zOapPA"
+AI_API_KEY = "AQ.Ab8RN6KNWFYedJhKkB8XqUMoclrZsmgD3QDw40-Sz-bpVQ4IeQ"
 genai.configure(api_key=AI_API_KEY)
 
 try:
