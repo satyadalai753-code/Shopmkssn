@@ -1,25 +1,21 @@
 import qrcode
 import os
 import asyncio
-import google.generativeai as genai
+import io
+from google import genai
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes, MessageHandler, filters
 
 # --- CONFIGURATION ---
-BOT_TOKEN = "9230394162:AAE2R1u5x14vvayyi65zdgdConLwPt76kdI" 
+BOT_TOKEN = "9230394162:AAHXTi_M28twXE2LG6Xs05vYBjo4a4wq6cY" 
 UPI_ID = "mkssnmoddalai@fam"       
 NAME = "MKSSN"                     
 ADMIN_ID = 8835911870               
 SUPPORT_LINK = "https://t.me/click2click1" 
 
-# AI CONFIG 
-AI_API_KEY = "AQ.Ab8RN6KNWFYedJhKkB8XqUMoclrZsmgD3QDw40-Sz-bpVQ4IeQ"
-genai.configure(api_key=AI_API_KEY)
-
-try:
-    model = genai.GenerativeModel('gemini-pro')
-except Exception as e:
-    print(f"AI Setup Error: {e}")
+# AI CONFIG (Nayi google-genai library ke liye)
+AI_API_KEY = "AQ.Ab8RN6KNWFYedJhKkB8XqUMoclrZsmgD3QDw40-Sz-bpVQ4Ie"
+client = genai.Client(api_key=AI_API_KEY)
 
 # --- AUTO QR CODE GENERATOR ---
 def generate_qr(amount, user_id, panel_name):
@@ -32,7 +28,7 @@ def generate_qr(amount, user_id, panel_name):
     img.save(file_path)
     return file_path
 
-# --- MAIN START MENU (Stylish) ---
+# --- MAIN START MENU ---
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_name = update.effective_user.first_name
     text = (
@@ -320,21 +316,33 @@ async def ai_chat(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if user_message.startswith('/'):
         return
 
+    # Image generation check
     if "image" in user_message.lower() or "photo" in user_message.lower() or "generate" in user_message.lower():
         await update.message.reply_text("🎨 **AI is generating your image...** Kripya wait karein.")
         try:
-            response = model.generate_content(f"Generate an image of: {user_message}")
-            if hasattr(response, 'parts') and response.parts:
-                for part in response.parts:
-                    if part.inline_data:
-                        await update.message.reply_photo(photo=part.inline_data.data, caption="✨ Aapki AI Image Ready Hai!")
-                        return
+            # Nayi library se image generation
+            response = client.models.generate_content(
+                model='gemini-1.5-flash',
+                contents=f"Generate an image of: {user_message}"
+            )
+            
+            # Check if image is in response
+            for part in response.candidates[0].content.parts:
+                if part.inline_data:
+                    await update.message.reply_photo(photo=io.BytesIO(part.inline_data.data), caption="✨ Aapki AI Image Ready Hai!")
+                    return
+            
             await update.message.reply_text("❌ AI abhi image generate nahi kar paya. Kripya text prompt use karein.")
         except Exception as e:
-            await update.message.reply_text(f"⚠️ Image generation error: `{e}`\n\n*Note: AI free API se image generate karna limited hai.*")
+            await update.message.reply_text(f"⚠️ Image generation error: `{e}`")
+    
+    # Normal Text Chat
     else:
         try:
-            response = model.generate_content(user_message)
+            response = client.models.generate_content(
+                model='gemini-1.5-flash',
+                contents=user_message
+            )
             await update.message.reply_text(f"🤖 **AI:**\n{response.text}", parse_mode='Markdown')
         except Exception as e:
             await update.message.reply_text(f"⚠️ AI Error: {e}\n\nKripya thodi der baad try karein.")
